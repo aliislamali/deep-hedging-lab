@@ -80,12 +80,12 @@ for s, col in STRAT_COL.items():
         continue
     cs = [c for c in costs if (c, s) in T["e2"]]
     ex = [100 * (np.mean(T["e2"][(c, s)]) / T["dp_price"][c] - 1) for c in cs]
-    ax.plot([c * 1e4 for c in cs], ex, marker="o", ms=5, color=col, label=s,
+    ax.plot([c * 1e4 for c in cs], np.maximum(ex, 0.02), marker="o", ms=5, color=col, label=s,
             ls=":" if s.startswith("net") is False else "-")
-ax.axhline(0, color=C["ink"], lw=1)
 ax.set_xlabel("proportional cost (basis points of notional)")
 ax.set_ylabel("indifference price above exact optimum (%)")
-ax.set_yscale("symlog", linthresh=1)
+ax.set_yscale("log")
+ax.set_ylim(0.02, 50)
 ax.set_title("Price a hedger must charge, relative to the exact optimum", loc="left")
 ax.legend(fontsize=8.5, ncol=2)
 save(fig, "cost_sweep.png")
@@ -100,13 +100,14 @@ for j, (date, col) in enumerate([(0, C["blue"]), (15, C["aqua"])]):
     ww = [float(bs.ww_halfwidth(100, K, mkt.sigma, mkt.T - date * mkt.dt, c, lam)) for c in cs]
     ax.loglog(cs, w, marker="o", ms=6, color=col, label=f"exact DP, day {date}")
     ax.loglog(cs, ww, ls="--", color=col, lw=1.4, label=f"Whalley-Wilmott, day {date}")
-    slope = np.polyfit(np.log(cs), np.log(w), 1)[0]
-    ax.annotate(f"slope {slope:.2f}", (cs[-1], w[-1]), textcoords="offset points", xytext=(-60, 8 + 10 * j),
-                color=C["ink"], fontsize=8.5)
+    lo_s = np.log(w[1] / w[0]) / np.log(cs[1] / cs[0])
+    hi_s = np.log(w[-1] / w[-2]) / np.log(cs[-1] / cs[-2])
+    ax.annotate(f"local slope {lo_s:.2f} -> {hi_s:.2f}", (cs[-1], w[-1]), textcoords="offset points",
+                xytext=(-150, -20 if j == 0 else 10), color=col, fontsize=8.5)
 ax.set_xlabel("proportional cost")
 ax.set_ylabel("half-width of no-trade band at S = K")
-ax.set_title("Band width vs cost (theory: slope 1/3)", loc="left")
-ax.legend(fontsize=8.5)
+ax.set_title("Band width vs cost (continuous-time theory: slope 1/3)", loc="left")
+ax.legend(fontsize=8.5, loc="upper left")
 save(fig, "band_scaling.png")
 
 # 4. training-set size ---------------------------------------------------------------------
@@ -159,7 +160,7 @@ strategies = {"exact optimum (DP)": (sol.run(P), C["ink"]),
               "Whalley-Wilmott band": (hedging.ww_positions(P, K, mkt.sigma, tm, mkt.T, cost, lam), C["orange"]),
               "Black-Scholes delta": (hedging.bs_delta_positions(P, K, mkt.sigma, tm, mkt.T), C["blue"])}
 fig, ax = plt.subplots(figsize=(7.2, 4.0))
-bins = np.linspace(0, 8, 161)
+bins = np.linspace(0, 6, 121)
 for name, (pos, col) in strategies.items():
     L = hedging.hedge_loss(P, pos, Z, cost)
     ax.hist(L, bins=bins, histtype="step", lw=1.8, color=col, density=True,
