@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hedgelab"
+version = "0.1.0"
+description = "Deep hedging scored against exact answers: neural hedges vs a dynamic-programming optimum with transaction costs"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "matplotlib", "torch"]
+
+[project.optional-dependencies]
+test = ["pytest", "QuantLib"]
+
+[tool.setuptools]
+packages = ["hedgelab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
